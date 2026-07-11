@@ -2,7 +2,7 @@
 title: 'Spring AOP'
 description: 'Spring AOP 学习记录'
 category: '学习记录'
-pubDate: 2025-05-01
+pubDate: 2023-05-01
 ---
 
 # Spring AOP
@@ -412,4 +412,3 @@ public @Nullable Object proceed() throws Throwable {
     }     
 }
 ```
-

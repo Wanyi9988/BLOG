@@ -1,0 +1,152 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+
+const base = import.meta.env.BASE_URL;
+const resources = (await getCollection('quantResources')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const quantLearningUrl = 'https://github.com/Wanyi9988/QuantLearning';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`量化学习 | ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
+		<style>
+			main {
+				width: 980px;
+				max-width: calc(100% - 2em);
+				margin: 0 auto;
+				padding: 3.5rem 0 5rem;
+			}
+			.hero {
+				display: grid;
+				grid-template-columns: 1.25fr 0.75fr;
+				gap: 2rem;
+				align-items: end;
+				border-bottom: 1px solid rgba(201, 43, 0, 0.2);
+				padding-bottom: 2rem;
+			}
+			.hero h1 {
+				margin: 0;
+				color: var(--accent);
+				font-size: 2.8rem;
+			}
+			.hero p {
+				margin: 0.85rem 0 0;
+				max-width: 56ch;
+				color: rgb(var(--gray-dark));
+				font-size: 1.1rem;
+				line-height: 1.8;
+			}
+			.repo-link {
+				justify-self: end;
+				display: inline-block;
+				padding: 0.8rem 1.1rem;
+				border: 1px solid rgba(201, 43, 0, 0.35);
+				border-radius: 8px;
+				color: var(--accent);
+				text-decoration: none;
+				background: rgba(255, 255, 255, 0.55);
+			}
+			.repo-link:hover {
+				color: var(--accent-dark);
+				border-color: var(--accent);
+			}
+			.section-title {
+				margin: 2.5rem 0 1rem;
+				color: rgb(var(--black));
+				font-size: 1.35rem;
+			}
+			.resource-list {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 1rem;
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			.resource-card {
+				display: block;
+				height: 100%;
+				padding: 1.1rem;
+				border: 1px solid rgba(15, 18, 25, 0.08);
+				border-radius: 8px;
+				background: rgba(255, 255, 255, 0.62);
+				color: rgb(var(--gray-dark));
+				text-decoration: none;
+				box-shadow: 0 8px 18px rgba(var(--black), 6%);
+				transition: 0.15s ease;
+			}
+			.resource-card:hover {
+				border-color: rgba(201, 43, 0, 0.35);
+				transform: translateY(-2px);
+			}
+			.resource-card h3 {
+				margin: 0;
+				font-size: 1.25rem;
+			}
+			.resource-card .meta {
+				margin: 0.35rem 0 0;
+				color: rgb(var(--gray));
+			}
+			.resource-card p {
+				margin: 0.75rem 0 0;
+				line-height: 1.7;
+			}
+			@media (max-width: 760px) {
+				.hero {
+					grid-template-columns: 1fr;
+					gap: 1rem;
+				}
+				.repo-link {
+					justify-self: start;
+				}
+				.resource-list {
+					grid-template-columns: 1fr;
+				}
+				.hero h1 {
+					font-size: 2.2rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<section class="hero">
+				<div>
+					<h1>量化学习</h1>
+					<p>
+						系统记录量化交易的学习资料、实践工具与阶段性笔记，逐步把课程理解转化为可验证的策略实验。
+					</p>
+				</div>
+				<a class="repo-link" href={quantLearningUrl} target="_blank" rel="noreferrer">QuantLearning 仓库</a>
+			</section>
+
+			<h2 class="section-title">量化资源</h2>
+			<ul class="resource-list">
+				{
+					resources.map((resource) => (
+						<li>
+							<a class="resource-card" href={`${base}quant-learning/resources/${resource.id}/`}>
+								<h3>{resource.data.title}</h3>
+								<p class="meta">
+									<FormattedDate date={resource.data.pubDate} />
+									{resource.data.category && ` / ${resource.data.category}`}
+								</p>
+								<p>{resource.data.description}</p>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</main>
+		<Footer />
+	</body>
+</html>
