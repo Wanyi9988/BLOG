@@ -9,6 +9,7 @@ const blog = defineCollection({
 		z.object({
 			title: z.string(),
 			description: z.string(),
+			category: z.string().optional(),
 			// Transform string to Date object
 			pubDate: z.coerce.date(),
 			updatedDate: z.coerce.date().optional(),
@@ -16,4 +17,42 @@ const blog = defineCollection({
 		}),
 });
 
-export const collections = { blog };
+const quantResources = defineCollection({
+	loader: glob({ base: './src/content/quant-resources', pattern: '**/*.{md,mdx}' }),
+	schema: z.object({
+		title: z.string(),
+		description: z.string(),
+		category: z.string().optional(),
+		pubDate: z.coerce.date(),
+		links: z
+			.array(
+				z.object({
+					label: z.string(),
+					url: z.string(),
+				}),
+			)
+			.optional(),
+	}),
+});
+
+const schedule = defineCollection({
+	loader: glob({ base: './src/content/schedule', pattern: '**/*.{md,mdx}' }),
+	schema: z.object({
+		title: z.string(),
+		description: z.string(),
+		date: z.coerce.date(),
+		startTime: z.string(),
+		endTime: z.string(),
+		tags: z.array(z.string()).optional(),
+		links: z
+			.array(
+				z.object({
+					label: z.string(),
+					url: z.string(),
+				}),
+			)
+			.optional(),
+	}),
+});
+
+export const collections = { blog, quantResources, schedule };

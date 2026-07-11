@@ -1,0 +1,26 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import BlogPost from '../../../layouts/BlogPost.astro';
+
+export async function getStaticPaths() {
+	const resources = await getCollection('quantResources');
+	return resources.map((resource) => ({
+		params: { slug: resource.id },
+		props: resource,
+	}));
+}
+
+type Props = CollectionEntry<'quantResources'>;
+
+const resource = Astro.props;
+const { Content } = await render(resource);
+---
+
+<BlogPost
+	title={resource.data.title}
+	description={resource.data.description}
+	pubDate={resource.data.pubDate}
+	wide={true}
+>
+	<Content />
+</BlogPost>

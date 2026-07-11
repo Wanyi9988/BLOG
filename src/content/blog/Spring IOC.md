@@ -2,7 +2,7 @@
 title: 'Spring IOC'
 description: 'Spring IOC 学习记录'
 category: '学习记录'
-pubDate: 2025-07-01
+pubDate: 2023-07-01
 ---
 
 # Spring IOC

@@ -11,6 +11,8 @@ const base = import.meta.env.BASE_URL;
 		<div class="internal-links">
 			<HeaderLink href={base}>Home</HeaderLink>
 			<HeaderLink href={`${base}blog`}>Blog</HeaderLink>
+			<HeaderLink href={`${base}quant-learning`}>Quant</HeaderLink>
+			<HeaderLink href={`${base}schedule`}>Schedule</HeaderLink>
 			<HeaderLink href={`${base}open-source`}>OpenSource</HeaderLink>
 			<HeaderLink href={`${base}about`}>About</HeaderLink>
 		</div>
@@ -45,6 +47,8 @@ const base = import.meta.env.BASE_URL;
 		justify-self: end;
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 	}
 	nav a {
 		padding: 1em 0.5em;
@@ -58,5 +62,21 @@ const base = import.meta.env.BASE_URL;
 	nav a.active {
 		text-decoration: none;
 		border-bottom-color: var(--accent);
+	}
+	@media (max-width: 720px) {
+		header {
+			padding: 0.5em 1em;
+		}
+		nav {
+			grid-template-columns: 1fr;
+			gap: 0.25em;
+		}
+		.internal-links {
+			justify-self: start;
+			justify-content: flex-start;
+		}
+		nav a {
+			padding: 0.45em 0.5em;
+		}
 	}
 </style>

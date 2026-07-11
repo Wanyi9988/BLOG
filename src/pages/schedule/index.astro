@@ -1,0 +1,345 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import { SITE_TITLE } from '../../consts';
+
+const scheduleEntries = (await getCollection('schedule')).sort((a, b) => {
+	const dayDiff = a.data.date.valueOf() - b.data.date.valueOf();
+	if (dayDiff !== 0) return dayDiff;
+	return a.data.startTime.localeCompare(b.data.startTime);
+});
+
+const renderedEntries = await Promise.all(
+	scheduleEntries.map(async (entry) => {
+		const { Content } = await render(entry);
+		return { entry, Content };
+	}),
+);
+
+const dayKey = (date: Date) => date.toISOString().slice(0, 10);
+const activeDate = scheduleEntries[0] ? dayKey(scheduleEntries[0].data.date) : '';
+const scheduleItems = scheduleEntries.map((entry) => ({
+	id: entry.id,
+	date: dayKey(entry.data.date),
+	title: entry.data.title,
+	startTime: entry.data.startTime,
+	endTime: entry.data.endTime,
+	description: entry.data.description,
+	tags: entry.data.tags ?? [],
+}));
+const today = dayKey(new Date());
+
+const currentMonth = scheduleEntries[0]?.data.date ?? new Date();
+const year = currentMonth.getUTCFullYear();
+const month = currentMonth.getUTCMonth();
+const monthLabel = currentMonth.toLocaleDateString('zh-CN', {
+	year: 'numeric',
+	month: 'long',
+	timeZone: 'UTC',
+});
+const firstDay = new Date(Date.UTC(year, month, 1));
+const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+const leadingDays = firstDay.getUTCDay();
+const calendarCells = [
+	...Array.from({ length: leadingDays }, () => null),
+	...Array.from({ length: daysInMonth }, (_, index) => {
+		const date = new Date(Date.UTC(year, month, index + 1));
+		return {
+			day: index + 1,
+			date: dayKey(date),
+		};
+	}),
+];
+const daysWithEntries = new Set(scheduleItems.map((item) => item.date));
+const selectableDays = new Set(scheduleItems.filter((item) => item.date <= today).map((item) => item.date));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`学习日程 | ${SITE_TITLE}`} description="非工作日学习日程与复盘记录" />
+		<style>
+			main {
+				width: 1080px;
+				max-width: calc(100% - 2em);
+				margin: 0 auto;
+				padding: 3.5rem 0 5rem;
+			}
+			.page-head {
+				display: grid;
+				grid-template-columns: 1fr auto;
+				gap: 1rem;
+				align-items: end;
+				padding-bottom: 1.5rem;
+				border-bottom: 1px solid rgba(201, 43, 0, 0.2);
+			}
+			.page-head h1 {
+				margin: 0;
+				color: var(--accent);
+				font-size: 2.6rem;
+			}
+			.page-head p {
+				margin: 0.75rem 0 0;
+				max-width: 58ch;
+				line-height: 1.8;
+			}
+			.month-label {
+				color: rgb(var(--gray));
+				font-size: 1.3rem;
+				white-space: nowrap;
+			}
+			.schedule-grid {
+				display: grid;
+				grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr);
+				gap: 1.5rem;
+				margin-top: 2rem;
+				align-items: start;
+			}
+			.calendar {
+				border: 1px solid rgba(15, 18, 25, 0.08);
+				border-radius: 8px;
+				background: rgba(255, 255, 255, 0.62);
+				padding: 1rem;
+				box-shadow: 0 8px 18px rgba(var(--black), 6%);
+			}
+			.weekdays,
+			.days {
+				display: grid;
+				grid-template-columns: repeat(7, minmax(0, 1fr));
+				gap: 0.4rem;
+			}
+			.weekdays span {
+				color: rgb(var(--gray));
+				font-size: 0.9rem;
+				text-align: center;
+			}
+			.days {
+				margin-top: 0.5rem;
+			}
+			.day,
+			.empty-day {
+				aspect-ratio: 1;
+				border-radius: 8px;
+			}
+			.day {
+				position: relative;
+				border: 1px solid rgba(15, 18, 25, 0.08);
+				background: rgba(255, 250, 245, 0.88);
+				color: rgb(var(--gray-dark));
+				font: inherit;
+				cursor: pointer;
+			}
+			.day.is-disabled {
+				border-color: rgba(15, 18, 25, 0.06);
+				background: rgba(238, 232, 225, 0.55);
+				color: rgba(96, 115, 159, 0.45);
+				cursor: not-allowed;
+			}
+			.day.has-entry {
+				border-color: rgba(201, 43, 0, 0.35);
+				color: var(--accent);
+				font-weight: 700;
+			}
+			.day.has-entry::after {
+				content: '';
+				position: absolute;
+				left: 50%;
+				bottom: 0.38rem;
+				width: 0.28rem;
+				height: 0.28rem;
+				border-radius: 50%;
+				background: var(--accent);
+				transform: translateX(-50%);
+			}
+			.day.is-active {
+				background: var(--accent);
+				border-color: var(--accent);
+				color: #fff;
+			}
+			.day.is-active::after {
+				background: #fff;
+			}
+			.detail-panel {
+				display: none;
+				border: 1px solid rgba(15, 18, 25, 0.08);
+				border-radius: 8px;
+				background: rgba(255, 255, 255, 0.68);
+				padding: 1.25rem;
+				box-shadow: 0 8px 18px rgba(var(--black), 6%);
+			}
+			.detail-panel.is-active {
+				display: block;
+			}
+			.detail-panel h2 {
+				margin: 0;
+				color: var(--accent);
+				font-size: 1.45rem;
+			}
+			.time-block {
+				margin: 0.3rem 0 1rem;
+				color: rgb(var(--gray));
+				font-size: 1.05rem;
+			}
+			.tags {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin: 0 0 1rem;
+				padding: 0;
+				list-style: none;
+			}
+			.tags li {
+				border: 1px solid rgba(201, 43, 0, 0.25);
+				border-radius: 999px;
+				padding: 0.2rem 0.55rem;
+				color: var(--accent);
+				font-size: 0.9rem;
+			}
+			.links {
+				margin: 1rem 0;
+				padding-left: 1.2rem;
+			}
+			.prose {
+				border-top: 1px solid rgba(201, 43, 0, 0.14);
+				margin-top: 1rem;
+				padding-top: 1rem;
+			}
+			.empty-state {
+				color: rgb(var(--gray));
+			}
+			@media (max-width: 880px) {
+				.page-head,
+				.schedule-grid {
+					grid-template-columns: 1fr;
+				}
+				.month-label {
+					white-space: normal;
+				}
+				.page-head h1 {
+					font-size: 2.2rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<section class="page-head">
+				<div>
+					<h1>学习日程</h1>
+					<p>记录非工作日的学习安排、资料链接、实验截图和复盘结果。</p>
+				</div>
+				<div class="month-label">{monthLabel}</div>
+			</section>
+
+			<section class="schedule-grid">
+				<div class="calendar" aria-label="学习日程日历">
+					<div class="weekdays" aria-hidden="true">
+						<span>日</span>
+						<span>一</span>
+						<span>二</span>
+						<span>三</span>
+						<span>四</span>
+						<span>五</span>
+						<span>六</span>
+					</div>
+					<div class="days">
+						{
+							calendarCells.map((cell) =>
+								cell ? (
+									<button
+										class:list={[
+											'day',
+											daysWithEntries.has(cell.date) && 'has-entry',
+											!selectableDays.has(cell.date) && 'is-disabled',
+											cell.date === activeDate && 'is-active',
+										]}
+										type="button"
+										data-date={cell.date}
+										disabled={!selectableDays.has(cell.date)}
+									>
+										{cell.day}
+									</button>
+								) : (
+									<span class="empty-day" aria-hidden="true" />
+								),
+							)
+						}
+					</div>
+				</div>
+
+				<div class="details">
+					{
+						renderedEntries.length > 0 ? (
+							renderedEntries.map(({ entry, Content }) => (
+								<article
+									class:list={['detail-panel', dayKey(entry.data.date) === activeDate && 'is-active']}
+									data-date={dayKey(entry.data.date)}
+								>
+									<h2>{entry.data.title}</h2>
+									<p class="time-block">
+										{entry.data.startTime} - {entry.data.endTime}
+									</p>
+									{
+										entry.data.tags && (
+											<ul class="tags">
+												{entry.data.tags.map((tag) => (
+													<li>{tag}</li>
+												))}
+											</ul>
+										)
+									}
+									<p>{entry.data.description}</p>
+									{
+										entry.data.links && (
+											<ul class="links">
+												{entry.data.links.map((link) => (
+													<li>
+														<a href={link.url}>{link.label}</a>
+													</li>
+												))}
+											</ul>
+										)
+									}
+									<div class="prose">
+										<Content />
+									</div>
+								</article>
+							))
+						) : (
+							<p class="empty-state">暂无日程记录。</p>
+						)
+					}
+				</div>
+			</section>
+		</main>
+		<Footer />
+		<script define:vars={{ scheduleItems }}>
+			const buttons = Array.from(document.querySelectorAll('.day'));
+			const panels = Array.from(document.querySelectorAll('.detail-panel'));
+			const today = new Date().toISOString().slice(0, 10);
+			const selectableDates = new Set(
+				scheduleItems.filter((item) => item.date <= today).map((item) => item.date),
+			);
+
+			function activateDate(date) {
+				buttons.forEach((button) => {
+					button.classList.toggle('is-active', button.dataset.date === date);
+				});
+				panels.forEach((panel) => {
+					panel.classList.toggle('is-active', panel.dataset.date === date);
+				});
+			}
+
+			buttons.forEach((button) => {
+				button.addEventListener('click', () => {
+					const date = button.dataset.date;
+					if (!date || !selectableDates.has(date)) return;
+					activateDate(date);
+				});
+			});
+		</script>
+	</body>
+</html>
